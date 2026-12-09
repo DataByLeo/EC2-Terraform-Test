@@ -1,0 +1,38 @@
+name: Ephemeral EC2 Spin-Up & Teardown
+
+on:
+  workflow_dispatch: # Lets you trigger this manually with a button click
+
+permissions:
+  id-token: write # Required for keyless AWS OIDC login
+  contents: read
+
+jobs:
+  provision-and-destroy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Initialize & Apply Terraform (Boot EC2)
+        run: |
+          terraform init
+          terraform apply -auto-approve
+
+      - name: Simulate Integration Test
+        run: |
+          echo "EC2 instance is up and running!"
+          sleep 15
+
+      - name: Destroy Terraform Infrastructure (Delete EC2)
+        if: always() # Guarantees deletion even if the test step fails
+        run: terraform destroy -auto-approve
