@@ -8,13 +8,13 @@ terraform {
 }
 
 provider "aws" {
-  region = "eu-north-1" # Stockholm
+  region = "eu-north-1" # Stockholm (Nordic region)
 }
 
-# Automatically find the latest Ubuntu 24.04 Arm64 AMI
+# Fetch the latest official Ubuntu 24.04 Arm64 image
 data "aws_ami" "ubuntu_arm" {
   most_recent = true
-  owners      = ["099720109477"] # Canonical (Ubuntu)
+  owners      = ["099720109477"] # Canonical
 
   filter {
     name   = "name"
@@ -22,23 +22,27 @@ data "aws_ami" "ubuntu_arm" {
   }
 }
 
-# Spin up the t4g.micro instance
-resource "aws_instance" "test_server" {
+# Spin up a cost-effective t4g.micro in Standard mode (no burst surcharges)
+resource "aws_instance" "ephemeral_worker" {
   ami                         = data.aws_ami.ubuntu_arm.id
   instance_type               = "t4g.micro"
   associate_public_ip_address = true
 
-  # Optional: Switch to Standard credit mode so you never pay burst overages
   credit_specification {
     cpu_credits = "standard"
   }
 
   tags = {
-    Name = "terraform-test-instance"
+    Name        = "github-actions-ephemeral-test"
+    ManagedBy   = "Terraform"
+    Environment = "CI-Test"
   }
 }
 
-# Print the public IP when finished
-output "instance_public_ip" {
-  value = aws_instance.test_server.public_ip
+output "instance_id" {
+  value = aws_instance.ephemeral_worker.id
+}
+
+output "public_ip" {
+  value = aws_instance.ephemeral_worker.public_ip
 }
