@@ -1,0 +1,22 @@
+name: Test connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  provision-and-destroy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Debug Raw OIDC Login
+        run: |
+          OIDC_TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://amazonaws.com" | jq -r '.value')
+          echo "Token length: ${#OIDC_TOKEN}"
+          aws sts assume-role-with-web-identity \
+            --role-arn "${{ secrets.AWS_ROLE_ARN }}" \
+            --role-session-name "DebugSession" \
+            --web-identity-token "$OIDC_TOKEN" \
+            --region us-east-1
