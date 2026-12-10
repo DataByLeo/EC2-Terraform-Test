@@ -1,4 +1,4 @@
-name: Test connection
+name: Ephemeral EC2 Spin-Up & Teardown
 
 on:
   workflow_dispatch:
@@ -11,12 +11,16 @@ jobs:
   provision-and-destroy:
     runs-on: ubuntu-latest
     steps:
-      - name: Debug Raw OIDC Login
+      - name: Inspect OIDC Token & Test Login
         run: |
-          OIDC_TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://amazonaws.com" | jq -r '.value')
-          echo "Token length: ${#OIDC_TOKEN}"
+          AUD="sts.amazonaws.com"
+          OIDC_TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | jq -r '.value')
+          echo "=== JWT Claims ==="
+          echo "$OIDC_TOKEN" | cut -d '.' -f2 | base64 -d 2>/dev/null | jq '{iss, aud, sub}'
+          echo "=== AWS STS Login ==="
           aws sts assume-role-with-web-identity \
             --role-arn "${{ secrets.AWS_ROLE_ARN }}" \
             --role-session-name "DebugSession" \
             --web-identity-token "$OIDC_TOKEN" \
-            --region us-east-1
+            --region eu-north-1 \
+            --query 'AssumedRoleUser.Arn'
