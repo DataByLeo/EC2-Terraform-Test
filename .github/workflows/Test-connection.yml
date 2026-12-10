@@ -1,4 +1,4 @@
-name: Ephemeral EC2 Spin-Up & Teardown
+name: Test-connection
 
 on:
   workflow_dispatch:
