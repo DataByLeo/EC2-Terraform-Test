@@ -9,13 +9,17 @@ I built this to practice provisioning and destroying cloud test environments aut
 ## Key Technical Choices
 
 • Keyless AWS Authentication (OIDC): GitHub Actions authenticates to AWS STS using short-lived OIDC tokens scoped to this specific repository, so no static AWS access keys are stored.
+
 • Cost Control: Uses a Graviton2 (t4g.micro) instance in Standard credit mode (to avoid CPU burst surcharges) and runs terraform destroy inside an if: always() step so resources are deleted even if a test fails.
+
 • Region: Deployed in eu-north-1 (Stockholm).
 
 ## Repository Files
 
 • main.tf — Terraform configuration that dynamically queries the latest canonical Ubuntu 24.04 Arm64 AMI and provisions a tagged t4g.micro instance in eu-north-1.
+
 • .github/workflows/ephemeral-ec2.yml — Main CI/CD workflow that spins up the EC2 environment, runs validation, and tears it down automatically.
+
 • .github/workflows/Test-connection.yml — Diagnostic workflow used to inspect OIDC JWT claims (iss, aud, sub) and verify keyless AWS STS authentication.
 
 ## Security & AWS Setup Implemented
